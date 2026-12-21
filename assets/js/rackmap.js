@@ -75,6 +75,10 @@
 
 	var style = document.createElement('style');
 	style.textContent =
+		'#rackmap .rm-edit-panel{ position:fixed; width:360px; max-width:calc(100vw - 48px); overflow:auto; scrollbar-width:thin; scrollbar-color:color-mix(in srgb, currentColor 50%, transparent) transparent; overscroll-behavior:contain; box-sizing:border-box; padding:16px; border:1px solid rgba(127,127,127,.35); border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,.25); z-index:5; }' +
+		'#rackmap .rm-edit-panel > div + div{margin-top:10px}' +
+		'#rackmap .rm-device-section{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:8px}' +
+		'#rackmap .rm-device-section > div{flex-basis:100%;min-width:0}' +
 		'#rackmap .rm-panel{width:340px;flex:none;position:sticky;top:10px;max-height:calc(100vh - 40px);overflow:auto;border:1px solid rgba(127,127,127,.35);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.55);font-size:12px}' +
 		'#rackmap .rm-strip{height:4px;background:linear-gradient(90deg,var(--c),transparent)}' +
 		'#rackmap .rm-ph{display:flex;align-items:center;gap:12px;padding:14px 12px 8px}' +
@@ -549,7 +553,7 @@
 		drawRacks(left, list, data.hosts || {}, !!edit);
 		if (edit) {
 			html('div', {style: 'opacity:.6;font-size:12px;margin-top:6px'}, L.select_hint, left);
-			drawPanel(html('div', {style: 'width:360px;flex:none'}, undefined, wrap), rack);
+			drawPanel(html('div', {'class': 'rm-edit-panel'}, undefined, wrap), rack);
 		}
 		else {
 			var sel = state.sel !== null ? deviceById(state.sel) : null;
@@ -653,6 +657,9 @@
 			return;
 		}
 
+		edit.toolbar = bar;
+		bar.style.width = 'fit-content';
+
 		zoomControls(bar, null);
 		html('label', {}, L.face_view + ' :', bar);
 		var fe = select([['f', L.face_front], ['r', L.face_rear], ['fr', L.face_both]], state.faces[String(edit.rack.id)] || 'f', function (v) {
@@ -720,6 +727,31 @@
 		};
 		img.src = url;
 	}
+
+	var editArea = root.closest('.wrapper') || document.documentElement;
+
+	function positionEditPanel() {
+		var edit = state.edit;
+		if (!edit || !edit.panel) { return; }
+
+		var gap = 16;
+		var area = editArea.getBoundingClientRect();
+		var top = (root.closest('main') || root).getBoundingClientRect().top;
+
+		if (edit.toolbar.offsetWidth + edit.panel.offsetWidth + 3 * gap > editArea.clientWidth) {
+			top = edit.toolbar.getBoundingClientRect().bottom;
+		}
+
+		top = Math.max(area.top, top) + gap;
+
+		var style = edit.panel.style;
+		style.top = top + 'px';
+		style.right = (window.innerWidth - area.left - editArea.clientWidth + gap) + 'px';
+		style.maxHeight = Math.max(0, area.top + editArea.clientHeight - top - gap) + 'px';
+	}
+
+	editArea.addEventListener('scroll', positionEditPanel, {passive: true});
+	window.addEventListener('resize', positionEditPanel);
 
 	var resizeT = null;
 	window.addEventListener('resize', function () {
@@ -1841,8 +1873,12 @@
 	/* ---------- panneau d'édition ---------- */
 
 	function drawPanel(panel, rack) {
+		panel.style.background = pageBg();
+		state.edit.panel = panel;
+		positionEditPanel();
+
 		var box = function (title) {
-			var b = html('div', {style: 'border:1px solid #4a5058;border-radius:6px;padding:8px 10px;margin-bottom:10px'}, undefined, panel);
+			var b = html('div', {style: 'border:1px solid #4a5058;border-radius:6px;padding:8px 10px'}, undefined, panel);
 			html('b', {}, title, b);
 			return b;
 		};
@@ -1869,6 +1905,7 @@
 		field(b1, L.description, textInput(rack.description, function (v) { rack.description = v; }));
 
 		var b2 = box(L.device);
+		b2.className = 'rm-device-section';
 		button('+ ' + L.add_device, 'btn-alt', function () {
 			var pos = firstFreeSlot(rack, 1);
 			if (!pos) { setMessage(L.no_space, false); return; }
