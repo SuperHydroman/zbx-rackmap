@@ -75,10 +75,10 @@
 
 	var style = document.createElement('style');
 	style.textContent =
-		'#rackmap .rm-edit-panel{ position:fixed; width:360px; max-width:calc(100vw - 48px); overflow:auto; scrollbar-width:thin; scrollbar-color:color-mix(in srgb, currentColor 50%, transparent) transparent; overscroll-behavior:contain; box-sizing:border-box; padding:16px; border:1px solid rgba(127,127,127,.35); border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,.25); z-index:5; }' +
-		'#rackmap .rm-edit-panel > summary{position:sticky;top:0;z-index:1;cursor:pointer;background:inherit;padding:12px 16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+		'#rackmap .rm-edit-panel{position:fixed;width:360px;max-width:calc(100vw - 48px);overflow:hidden;box-sizing:border-box;padding:0;border:1px solid rgba(127,127,127,.35);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:5}' +
+		'#rackmap .rm-edit-panel > summary{cursor:pointer;padding:12px 16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
 		'#rackmap .rm-edit-panel[open] > summary{border-bottom:1px solid rgba(127,127,127,.35)}' +
-		'#rackmap .rm-edit-body{padding:16px}' +
+		'#rackmap .rm-edit-body{box-sizing:border-box;padding:16px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,currentColor 50%,transparent) transparent}' +
 		'#rackmap .rm-edit-body > div + div{margin-top:10px}' +
 		'#rackmap .rm-device-section{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:8px}' +
 		'#rackmap .rm-device-section > div{flex-basis:100%;min-width:0}' +
@@ -757,10 +757,16 @@
 
 		top = Math.max(area.top, top) + gap;
 
+		var body = edit.panel.querySelector('.rm-edit-body');
+		var headerHeight = edit.panel.querySelector('summary').offsetHeight;
+		var borders = edit.panel.offsetHeight - edit.panel.clientHeight;
+		var available = area.top + editArea.clientHeight - top - gap;
+
 		var style = edit.panel.style;
 		style.top = top + 'px';
 		style.right = (window.innerWidth - area.left - editArea.clientWidth + gap) + 'px';
-		style.maxHeight = Math.max(0, area.top + editArea.clientHeight - top - gap) + 'px';
+
+		body.style.maxHeight = Math.max(0, available - headerHeight - borders) + 'px';
 	}
 
 	editArea.addEventListener('scroll', positionEditPanel, {passive: true});
